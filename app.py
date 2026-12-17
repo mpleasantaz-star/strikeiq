@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
 from urllib.error import HTTPError, URLError
@@ -1047,6 +1048,10 @@ def get_lane_video_analyses() -> list[dict]:
         free_output = result_payload.get("free_output") if isinstance(result_payload, dict) else {}
         paid_output = result_payload.get("paid_output") if isinstance(result_payload, dict) else {}
         movement_phases = result_payload.get("movement_phases") if isinstance(result_payload, dict) else []
+        # Earlier saves used "ready" even when the analysis required review.
+        status = row["status"]
+        if status == "ready" and isinstance(result_payload, dict) and result_payload.get("status") == "needs_review":
+            status = "needs_review"
         analyses.append(
             {
                 "analysis_run_id": row["analysis_run_id"],
@@ -1063,7 +1068,7 @@ def get_lane_video_analyses() -> list[dict]:
                 "free_output": free_output if isinstance(free_output, dict) else {},
                 "paid_output": paid_output if isinstance(paid_output, dict) else {},
                 "movement_phases": movement_phases if isinstance(movement_phases, list) else [],
-                "status": row["status"],
+                "status": status,
                 "created_at": row["created_at"],
                 "relative_path": row["relative_path"],
                 "sha256": row["sha256"],
@@ -1286,15 +1291,18 @@ def compute_spare_session_metrics(games: list[dict]) -> dict:
         add_ball(game.get("ballUsed"))
         add_ball(game.get("spareBall"))
         rows = game.get("rows") if isinstance(game.get("rows"), list) else []
+        logged_frames: set[str] = set()
         for row in rows:
             if not isinstance(row, dict):
                 continue
             has_data = any(
-                str(row.get(key, "")).strip()
+                row.get(key) is not None and str(row[key]).strip()
                 for key in ("board", "boardArrow", "strike", "firstSpeed", "spare", "spareSpeed", "notes", "ballChange")
             ) or bool(row.get("split"))
-            if has_data:
-                frames_logged += 1
+            # 10a and 10b are deliveries in frame ten, never extra frames.
+            label = str(row.get("frame", "")).strip()
+            if has_data and re.fullmatch(r"[1-9]|10", label):
+                logged_frames.add(label)
             if str(row.get("strike", "")).strip().upper() == "X":
                 strikes += 1
             if str(row.get("spare", "")).strip() == "/":
@@ -1310,6 +1318,7 @@ def compute_spare_session_metrics(games: list[dict]) -> dict:
                 speed = 0
             if speed:
                 speed_values.append(speed)
+        frames_logged += len(logged_frames)
 
     average_speed = round(sum(speed_values) / len(speed_values), 1) if speed_values else None
     return {
@@ -1327,6 +1336,9 @@ def row_to_spare_session(row: sqlite3.Row) -> dict:
     result = dict(row)
     result["games"] = json.loads(result.pop("games_json") or "[]")
     result["metrics"] = json.loads(result.pop("metrics_json") or "{}")
+    # Correct earlier saved frame counts without rewriting session history.
+    if result["games"]:
+        result["metrics"]["frames_logged"] = compute_spare_session_metrics(result["games"])["frames_logged"]
     return result
 
 
@@ -1949,7 +1961,7 @@ def create_lane_video_analysis(payload: dict) -> dict:
                 json.dumps(calibration, ensure_ascii=True),
                 json.dumps(detection, ensure_ascii=True),
                 json.dumps(result_payload, ensure_ascii=True),
-                "ready",
+                result_payload["status"],
             ),
         )
         connection.commit()
@@ -2883,13 +2895,65 @@ def create_ai_coach_reply(payload: dict) -> dict:
 
 
 class AppHandler(SimpleHTTPRequestHandler):
-    def translate_path(self, path: str) -> str:
-        parsed = urlparse(path)
-        if parsed.path.startswith("/api/"):
-            return str(STATIC_DIR / "index.html")
+    # Keep WebView MIME types independent of the host's file associations.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript",
+        ".css": "text/css",
+        ".webmanifest": "application/manifest+json",
+    }
 
-        requested = parsed.path.lstrip("/") or "index.html"
-        return str(STATIC_DIR / requested)
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
+        if not self.path.startswith("/"):
+            self.send_error(HTTPStatus.BAD_REQUEST)
+            return False
+
+        # This HTTP server is local. Check the actual interface before trusting
+        # Host for origin comparisons. Expo loads this same page over the LAN.
+        address, port = self.connection.getsockname()[:2]
+        names = {f"[{address}]" if ":" in address else address}
+        if ip_address(address).is_loopback:
+            names.add("localhost")
+        hosts = {f"{name}:{port}" for name in names}
+        if port == 80:
+            hosts.update(names)
+        host = self.headers.get("Host", "").lower()
+        if (not ip_address(self.client_address[0]).is_private
+                or len(self.headers.get_all("Host", [])) != 1 or host not in hosts):
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return False
+
+        # Native clients may omit Origin. Browsers can also omit it on GET,
+        # so check Fetch Metadata before running any API handler.
+        origins = self.headers.get_all("Origin", [])
+        own_origin = "http://" + (host.removesuffix(":80") if port == 80 else host)
+        foreign_site = self.headers.get("Sec-Fetch-Site", "none") not in ("none", "same-origin")
+        foreign_origin = origins and (len(origins) != 1 or origins[0].lower() != own_origin)
+        static_read = self.command in ("GET", "HEAD") and not self.path.startswith("/api/")
+        if foreign_origin or (foreign_site and not static_read):
+            self.send_error(HTTPStatus.FORBIDDEN)
+            return False
+        return True
+
+    def translate_path(self, path: str) -> str:
+        requested = unquote(urlparse(path).path, errors="strict")
+        if requested.startswith("/api/") or "\\" in requested or ":" in requested or ".." in requested.split("/"):
+            raise FileNotFoundError
+        root = STATIC_DIR.resolve()
+        target = (root / (requested.lstrip("/") or "index.html")).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            raise FileNotFoundError
+        return str(target)
+
+    def send_head(self):
+        # GET and HEAD share this path. Only resolved regular files are served.
+        try:
+            return super().send_head()
+        except (OSError, ValueError, RuntimeError):
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return None
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -3030,9 +3094,8 @@ class AppHandler(SimpleHTTPRequestHandler):
         self.send_json({"error": message}, status)
 
     def end_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Permissions-Policy", "camera=(self), microphone=()")
         self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()

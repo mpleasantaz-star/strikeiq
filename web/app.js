@@ -1,4 +1,11 @@
 import * as THREE from "/vendor/three.module.js";
+import { mountGloryBowls, previousSession } from "./glory-bowls.js";
+
+let closeGloryBowls;
+function leaveScoring() {
+  closeGloryBowls?.();
+  closeGloryBowls = null;
+}
 
 const state = {
   patterns: [],
@@ -47,7 +54,6 @@ const elements = {
   loginScreen: document.querySelector("#login-screen"),
   loginForm: document.querySelector("#login-form"),
   loginEmail: document.querySelector("#login-email"),
-  loginPassword: document.querySelector("#login-password"),
   authTitle: document.querySelector("#auth-title"),
   authSubtitle: document.querySelector("#auth-subtitle"),
   authSubmit: document.querySelector("#auth-submit"),
@@ -258,6 +264,7 @@ const projectDetails = {
     title: "Scoring",
     description: "Track games, frames, strikes, spares, speed, ball changes, and quick conversion notes.",
     content: `
+      <section id="glory-bowls" aria-label="Glory Bowls"></section>
       <section class="spare-session-panel">
         <div class="form-row">
           <label>Session date<input id="spare-session-date" type="date"></label>
@@ -269,7 +276,7 @@ const projectDetails = {
           <button type="button" id="save-spare-session">Save Session</button>
           <button type="button" id="reset-spare-session">Reset Session</button>
         </div>
-        <p id="spare-session-status" class="empty-state"></p>
+        <p id="spare-session-status" class="empty-state" role="status"></p>
       </section>
       <details class="workspace-disclosure">
         <summary>Quick spare conversion</summary>
@@ -1012,7 +1019,7 @@ function currentAppSettings() {
       laneDetection: state.laneDetection,
       laneCalibration: state.laneCalibration,
       laneBreakdownView: state.laneBreakdownView,
-      spareSession: state.spareSession,
+      spareSession: previousSession(state.spareSession),
     },
   });
 }
@@ -1319,6 +1326,8 @@ function renderLaneTierState() {
 }
 
 function showLoginScreen() {
+  leaveScoring();
+  state.spareSession = previousSession(state.spareSession);
   elements.loginScreen.classList.remove("is-hidden");
   elements.profileScreen.classList.add("is-hidden");
   elements.appShell.classList.add("is-hidden");
@@ -1337,6 +1346,7 @@ function syncProfileUsernameAccess(profile) {
 }
 
 function showProfileScreen() {
+  leaveScoring();
   const profile = savedProfile();
   syncProfileUsernameAccess(profile);
   elements.profileCenter.value = profile?.homeCenter || "";
@@ -1363,6 +1373,12 @@ function showAppShell() {
 
 function requireLogin() {
   const savedEmail = state.userName || window.localStorage.getItem(storageKeys.accountEmail);
+  if (window.localStorage.getItem("strikeiq.profileClosed") === "1") {
+    state.userName = "";
+    showLoginScreen();
+    setAuthMode("login");
+    return;
+  }
   if (savedEmail) {
     state.userName = savedEmail;
     state.profile = state.profile || savedProfile();
@@ -1376,20 +1392,16 @@ function requireLogin() {
 function setAuthMode(nextMode) {
   authMode = nextMode;
   const isCreate = authMode === "create";
-  elements.authTitle.textContent = isCreate ? "Create Account" : "Log In";
-  elements.authSubtitle.textContent = isCreate
-    ? "Set up your StrikeIQ account to open the project hub, lane-play tools, and tracking workspace."
-    : "Log back in to your StrikeIQ project hub.";
-  elements.authSubmit.textContent = isCreate ? "Create Account" : "Log In";
-  elements.authToggle.textContent = isCreate ? "Already have an account? Log in" : "Need an account? Create one";
-  elements.loginPassword.autocomplete = isCreate ? "new-password" : "current-password";
+  elements.authTitle.textContent = isCreate ? "Set up a local profile" : "Open local profile";
+  elements.authSubtitle.textContent = "This computer shares one workspace with connected devices. Use it only on a trusted network.";
+  elements.authSubmit.textContent = isCreate ? "Set up profile" : "Open profile";
+  elements.authToggle.textContent = isCreate ? "Use an existing profile" : "Set up a new profile";
   elements.loginError.textContent = "";
 }
 
 function handleLogin(event) {
   event.preventDefault();
   const email = elements.loginEmail.value.trim().toLowerCase();
-  const password = elements.loginPassword.value;
   const creatingAccount = authMode === "create";
 
   if (!email) {
@@ -1402,20 +1414,10 @@ function handleLogin(event) {
     return;
   }
 
-  if (!password) {
-    elements.loginError.textContent = "Password is required.";
-    return;
-  }
-
-  if (password.length < 6) {
-    elements.loginError.textContent = "Password must be at least 6 characters.";
-    return;
-  }
-
   const savedEmail = window.localStorage.getItem(storageKeys.accountEmail);
   if (authMode === "login") {
     if (savedEmail && savedEmail !== email) {
-      elements.loginError.textContent = "No local account found for that email. Create an account first.";
+      elements.loginError.textContent = "Use the saved profile email or set up a new local profile.";
       return;
     }
   }
@@ -1425,6 +1427,7 @@ function handleLogin(event) {
     state.profile = null;
   }
 
+  window.localStorage.removeItem("strikeiq.profileClosed");
   window.localStorage.setItem(storageKeys.accountEmail, email);
   state.userName = email;
   state.subscriptionTier = creatingAccount ? "free" : savedSubscriptionTier();
@@ -1491,12 +1494,14 @@ function handleProfileSubmit(event) {
 function handleLogout() {
   state.userName = "";
   state.profile = null;
-  elements.loginPassword.value = "";
+  window.localStorage.setItem("strikeiq.profileClosed", "1");
+  elements.loginEmail.value = "";
   showLoginScreen();
   setAuthMode("login");
 }
 
 function setProject(project, persist = true) {
+  leaveScoring();
   state.project = project;
   elements.projectHub.classList.toggle("is-hidden", project !== "hub");
   elements.patternWorkspace.classList.toggle("is-hidden", project !== "patterns");
@@ -1541,12 +1546,26 @@ function selectedPatternSummary() {
 }
 
 function renderToolProject(project) {
+  leaveScoring();
   const details = projectDetails[project];
   if (!details) return;
   elements.toolEyebrow.textContent = details.eyebrow;
   elements.toolTitle.textContent = details.title;
   elements.toolDescription.textContent = details.description;
   elements.toolContent.innerHTML = projectRequiresPro(project) && !hasProAccess() ? renderLockedProject(details) : details.content;
+  if (project === "spares" && state.userName && !elements.appShell.classList.contains("is-hidden")) {
+    closeGloryBowls = mountGloryBowls(document.querySelector("#glory-bowls"), {
+      account: state.userName,
+      getSession: () => state.spareSession,
+      setSession: (session) => {
+        state.spareSession = session;
+        renderSpareSessionWorkspace();
+        bindSpareSessionControls();
+        const status = document.querySelector("#spare-session-status");
+        if (status) status.textContent = "";
+      }
+    });
+  }
   hydrateToolProject(project);
 }
 
@@ -4233,9 +4252,13 @@ function computeSpareMetrics(session) {
   session.games.forEach((game) => {
     addBall(game.ballUsed);
     addBall(game.spareBall);
+    const loggedFrames = new Set();
     game.rows.forEach((row) => {
-      const hasData = Boolean(row.board || row.boardArrow || row.strike || row.firstSpeed || row.split || row.spare || row.spareSpeed || row.notes || row.ballChange);
-      if (hasData) framesLogged += 1;
+      const label = String(row.frame ?? "").trim();
+      const hasData = row.split || [row.board, row.boardArrow, row.strike, row.firstSpeed, row.spare, row.spareSpeed, row.notes, row.ballChange]
+        .some(value => String(value ?? "").trim());
+      // Fill balls count toward marks, but only numbered frames count toward games.
+      if (hasData && /^(?:[1-9]|10)$/.test(label)) loggedFrames.add(label);
       if (String(row.strike || "").trim().toUpperCase() === "X") strikes += 1;
       if (String(row.spare || "").trim() === "/") spares += 1;
       if (row.split) splits += 1;
@@ -4246,6 +4269,7 @@ function computeSpareMetrics(session) {
       const speed = Number(row.firstSpeed);
       if (Number.isFinite(speed) && speed > 0) speeds.push(speed);
     });
+    framesLogged += loggedFrames.size;
   });
   return {
     framesLogged,
@@ -4311,24 +4335,33 @@ function renderSpareSessionWorkspace() {
   }
 }
 
+let spareSessionControls;
+let spareSessionSaving = false;
+
 function bindSpareSessionControls() {
+  spareSessionControls?.abort();
+  spareSessionControls = new AbortController();
+  const options = { signal: spareSessionControls.signal };
   document.querySelector("#spare-session-date")?.addEventListener("input", (event) => {
     state.spareSession.session_date = event.target.value;
     queueAppSettingsSave();
-  });
+  }, options);
   document.querySelector("#spare-session-alley")?.addEventListener("input", (event) => {
     state.spareSession.alley = event.target.value;
     queueAppSettingsSave();
-  });
-  document.querySelector("#spare-session-games")?.addEventListener("input", handleSpareSessionInput);
-  document.querySelector("#spare-session-games")?.addEventListener("change", handleSpareSessionInput);
-  document.querySelector("#save-spare-session")?.addEventListener("click", saveSpareSession);
+  }, options);
+  document.querySelector("#spare-session-games")?.addEventListener("input", handleSpareSessionInput, options);
+  document.querySelector("#spare-session-games")?.addEventListener("change", handleSpareSessionInput, options);
+  const save = document.querySelector("#save-spare-session");
+  if (save) {
+    save.disabled = spareSessionSaving;
+    save.addEventListener("click", saveSpareSession, options);
+  }
   document.querySelector("#reset-spare-session")?.addEventListener("click", () => {
     state.spareSession = defaultSpareSession();
     renderSpareSessionWorkspace();
-    bindSpareSessionControls();
     queueAppSettingsSave();
-  });
+  }, options);
 }
 
 function handleSpareSessionInput(event) {
@@ -4350,16 +4383,31 @@ function handleSpareSessionInput(event) {
 }
 
 async function saveSpareSession() {
+  if (spareSessionSaving) return;
   const status = document.querySelector("#spare-session-status");
+  const button = document.querySelector("#save-spare-session");
+  const body = JSON.stringify(state.spareSession);
+  spareSessionSaving = true;
+  if (button) button.disabled = true;
   if (status) status.textContent = "Saving spare session...";
-  const response = await api("/api/spare-sessions", { method: "POST", body: JSON.stringify(state.spareSession) });
+  let response;
+  try {
+    response = await api("/api/spare-sessions", { method: "POST", body });
+  } catch (error) {
+    if (status) status.textContent = "Could not confirm save. " + (error.message || "Check your connection.");
+    return;
+  } finally {
+    spareSessionSaving = false;
+    const currentButton = document.querySelector("#save-spare-session");
+    if (currentButton) currentButton.disabled = false;
+  }
   state.spareSessions = response.sessions || [];
-  state.spareSession = normalizeSpareSession(response.latest);
-  if (status) status.textContent = "Spare session saved.";
-  renderSpareSessionWorkspace();
+  // The latest session by date may differ from the one just saved. Keep any edits made in flight.
+  if (status) status.textContent = body === JSON.stringify(state.spareSession)
+    ? "Spare session saved."
+    : "Session saved. Newer changes are still unsaved.";
   renderSpareSessionList();
   renderHomeDashboard();
-  bindSpareSessionControls();
   queueAppSettingsSave();
 }
 
@@ -4380,7 +4428,7 @@ async function loadSpares() {
   state.spares = await api("/api/spares");
   const sessions = await api("/api/spare-sessions");
   state.spareSessions = sessions.sessions || [];
-  state.spareSession = normalizeSpareSession(state.spareSession || sessions.latest);
+  if (!state.spareSession) state.spareSession = normalizeSpareSession(sessions.latest);
   renderHomeDashboard();
   renderSpareSessionWorkspace();
   renderSpareSessionList();

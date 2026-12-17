@@ -10,26 +10,23 @@
     <link rel="manifest" href="/brand/manifest.webmanifest">
     <meta name="theme-color" content="#0A84FF">
     <link rel="stylesheet" href="/styles.css?v=20260525-pin-model">
+    <link rel="stylesheet" href="/glory-bowls.css">
   </head>
   <body>
-    <section id="login-screen" class="login-screen" aria-label="StrikeIQ login">
+    <section id="login-screen" class="login-screen" aria-label="StrikeIQ local profile">
       <div class="login-panel">
         <img src="/brand/strikeiq-logo-lockup.png" alt="StrikeIQ">
         <p class="eyebrow">Bowl smarter. Strike more.</p>
-        <h1 id="auth-title">Create Account</h1>
-        <p id="auth-subtitle" class="hero-subtitle">Set up your StrikeIQ account to open the project hub, lane-play tools, and tracking workspace.</p>
+        <h1 id="auth-title">Set up a local profile</h1>
+        <p id="auth-subtitle" class="hero-subtitle">This computer shares one workspace with connected devices. Use it only on a trusted network.</p>
         <form id="login-form" class="login-form">
           <label>
             Email address
             <input id="login-email" name="email" autocomplete="email" inputmode="email" placeholder="michael@example.com" type="email" required>
           </label>
-          <label>
-            Password
-            <input id="login-password" name="password" autocomplete="new-password" placeholder="Create a password" type="password" required minlength="6">
-          </label>
           <p id="login-error" class="login-error" role="alert"></p>
-          <button id="auth-submit" type="submit">Create Account</button>
-          <button id="auth-toggle" class="auth-toggle" type="button">Already have an account? Log in</button>
+          <button id="auth-submit" type="submit">Set up profile</button>
+          <button id="auth-toggle" class="auth-toggle" type="button">Use an existing profile</button>
         </form>
         <nav class="auth-publish-links" aria-label="StrikeIQ account links">
           <a data-future-href="https://strikeiq.com/privacy" aria-disabled="true" tabindex="-1">Privacy</a>
@@ -173,7 +170,7 @@
         <small id="tier-detail">Core tools unlocked</small>
         <button id="upgrade-button" type="button">Upgrade</button>
       </div>
-      <button id="logout-button" class="logout-button" type="button">Log Out</button>
+      <button id="logout-button" class="logout-button" type="button">Close profile</button>
     </header>
 
     <nav class="project-tabs" aria-label="Project sections">
@@ -447,6 +444,6 @@
     </main>
     </div>
 
-    <script src="/app.js?v=20260525-pin-model" type="module"></script>
+    <script src="/app.js?v=glory-v1" type="module"></script>
   </body>
 </html>

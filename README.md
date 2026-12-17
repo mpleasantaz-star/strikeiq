@@ -235,3 +235,16 @@ ORDER BY board_start, distance_start_ft;
 ## App Notes
 
 The PBA-style entries are intended as educational references. For sanctioned tournament play, use the official lane graph and current pattern sheet from the event.
+
+## Local workspace
+
+The standalone server is for a trusted computer or private LAN. Connect with localhost or the server’s direct private IP and port. All connected devices use the same database. The email identifies a profile and does not authenticate a user. Earlier versions checked only the length of the password field. This version no longer collects it. Closing the profile hides it on this device and leaves saved data in place. Keep the server off the public internet.
+
+## Glory Bowls in Scoring
+
+1. Open StrikeIQ in a browser on localhost, a loopback address or a private IPv4 LAN. In Scoring, paste the public Glory Bowls scorebook link and select **Connect**. Only the origin is saved locally for this account. **Disconnect** forgets it.
+2. The board reads scratch scores every 15 seconds while Scoring is visible. Select a bowler and confirm **Load selected bowler** to replace the editor with their three-game session. The live board never replaces edits automatically. Alternatively, load a StrikeIQ session JSON file exported from Glory Bowls.
+3. Imported sessions stay in memory until you explicitly choose **Save Session**. Saving writes a copy to the existing StrikeIQ backend, which is shared on the local network. Use a trusted device and network. Disconnecting does not delete saved sessions.
+4. To propose one game back, match the live date and bowler, select the game under **Review a StrikeIQ score in Glory Bowls**, and choose **Check score**. Check the named link before opening it. A complete score sheet includes marks. Otherwise supply the scratch score and optionally the open count. Only the authorized Glory Bowls scorekeeper can confirm a change.
+
+The browser reads the public score feed directly without sign-in cookies. Locked, absent and outdated games cannot be submitted. If the live revision changes, save any edits before loading the latest bowler. The review link contains a single game proposal in its URL fragment. It omits names, credentials, notes, and equipment. Match scores are never posted automatically.
