@@ -473,7 +473,7 @@ const projectDetails = {
               </div>
               <span id="lane-breakdown-state">Preview</span>
             </div>
-            <div class="lane-breakdown-controls" aria-label="Visual review controls">
+            <div class="lane-breakdown-controls" role="group" aria-label="Visual review controls">
               <button type="button" data-lane-breakdown-view="2d">2D</button>
               <button type="button" data-lane-breakdown-view="3d">3D</button>
               <button type="button" data-lane-breakdown-rotate="-45" aria-label="Rotate left">Left</button>
@@ -492,7 +492,7 @@ const projectDetails = {
                 </div>
                 <div class="lane-source-review-frame">
                   <video id="lane-source-review-video" muted playsinline controls preload="metadata"></video>
-                  <svg id="lane-source-motion-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Detected ball path overlay"></svg>
+                  <svg id="lane-source-motion-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Detected ball path overlay"></svg>
                   <div id="lane-source-review-placeholder">
                     <span>Real shot video</span>
                     <small>Select a recording or start live camera to compare it with the visual breakdown.</small>
@@ -638,7 +638,7 @@ const projectDetails = {
             </div>
             <span id="lane-auto-next-move-state">Auto next move</span>
           </div>
-          <div class="lane-result-buttons" aria-label="Quick pin fall results">
+          <div class="lane-result-buttons" role="group" aria-label="Quick pin fall results">
             <button type="button" data-lane-result="Strike">Strike</button>
             <button type="button" data-lane-result="10 pin">10 Pin</button>
             <button type="button" data-lane-result="7 pin">7 Pin</button>
@@ -1513,6 +1513,9 @@ function setProject(project, persist = true) {
   updateMobileWorkspaceNav(project);
 
   if (project === "patterns") {
+    if (state.selectedSlug) {
+      selectPattern(state.selectedSlug);
+    }
     if (persist) queueAppSettingsSave();
     return;
   }
@@ -2283,7 +2286,7 @@ function renderLaneTrackerContext() {
       ${detailItems.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}
     </div>
     ${arsenalItems.length ? `
-      <div class="lane-arsenal-strip" aria-label="Profile arsenal">
+      <div class="lane-arsenal-strip" role="group" aria-label="Profile arsenal">
         ${arsenalItems.map((ball) => `<button type="button" data-lane-ball="${escapeHtml(ball)}">${escapeHtml(ball)}</button>`).join("")}
       </div>
     ` : ""}
@@ -3393,7 +3396,7 @@ function renderLaneBreakdownVisual(fields = null) {
   });
   visual.innerHTML = `
     <div class="lane-breakdown-viewer is-${mode}" style="--lane-3d-rotation: ${rotation}deg; --lane-3d-zoom: ${zoom}; --lane-3d-tilt: ${tilt}deg;">
-      <div class="lane-breakdown-3d" data-lane-breakdown-drag aria-label="3D lane review">
+      <div class="lane-breakdown-3d" data-lane-breakdown-drag role="img" aria-label="3D lane review">
         <div class="lane-3d-hud">
           <span>Drag to rotate</span>
           <span>${Math.round(((rotation % 360) + 360) % 360)} deg</span>
@@ -4156,7 +4159,7 @@ function renderBallCard(ball) {
   ].filter(Boolean).join(" | ");
   return `
     <article class="project-record ball-record">
-      ${ball.image_url ? `<img class="ball-thumb" src="${escapeHtml(ball.image_url)}" alt="">` : `<div class="ball-thumb is-placeholder">${swatches}</div>`}
+      ${ball.image_url ? `<img class="ball-thumb" src="${escapeHtml(ball.image_url)}" alt="" referrerpolicy="no-referrer" data-ball-image>` : `<div class="ball-thumb is-placeholder">${swatches}</div>`}
       <div>
         <strong>${escapeHtml([ball.brand, ball.name].filter(Boolean).join(" "))}</strong>
         <span>${escapeHtml(specs || "Specs pending")}</span>
@@ -4965,7 +4968,7 @@ function renderDetail(pattern) {
       ${pattern.tags.map((tag) => `<span class="chip">${escapeHtml(tag)}</span>`).join("")}
     </div>
 
-    <div class="handedness-bar" aria-label="Bowler handedness">
+    <div class="handedness-bar" role="group" aria-label="Bowler handedness">
       <span>Bowler view</span>
       <div class="lane-control-group" role="group" aria-label="Bowler handedness">
         <button type="button" data-handedness="right" class="${state.handedness === "right" ? "active" : ""}">Right</button>
@@ -5007,12 +5010,12 @@ function renderDetail(pattern) {
           <p>Single down-lane view with oil shape, boards, target path, and lane references.</p>
         </div>
       </div>
-      <div class="lane-controls lane-controls-minimal" aria-label="Lane view controls">
+      <div class="lane-controls lane-controls-minimal" role="group" aria-label="Lane view controls">
         <span>Lane View</span>
         <button type="button" data-lane-reset title="Reset lane view">Reset View</button>
       </div>
       ${renderTargetPathControls(pattern)}
-      <div class="lane-visual" id="lane-visual" aria-label="3D oil pattern map"></div>
+      <div class="lane-visual" id="lane-visual" role="img" aria-label="3D oil pattern map"></div>
       <div class="lane-legend">
         <span><i class="legend-oil"></i>Light to heavy oil</span>
         <span><i class="legend-foul"></i>Foul line</span>
@@ -5072,7 +5075,9 @@ function renderDetail(pattern) {
     </details>
   `;
 
-  renderLaneVisual(pattern, state.handedness);
+  if (state.project === "patterns") {
+    renderLaneVisual(pattern, state.handedness);
+  }
   bindTargetPathControls(pattern);
   document.querySelectorAll("[data-handedness]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -5112,7 +5117,7 @@ function renderTargetPathControls(pattern) {
   return `
     <details class="target-path-panel">
       <summary>Custom Target Path</summary>
-      <div class="target-path-grid" aria-label="Custom target path controls">
+      <div class="target-path-grid" role="group" aria-label="Custom target path controls">
         <label>
           Release board
           <input data-target-path="releaseBoard" type="number" min="1" max="40" step="1" value="${Math.round(values.releaseBoard)}">
@@ -5143,7 +5148,9 @@ function bindTargetPathControls(pattern) {
     window.clearTimeout(redrawTimer);
     redrawTimer = window.setTimeout(() => {
       disposeLaneVisual();
-      renderLaneVisual(pattern, state.handedness);
+      if (state.project === "patterns") {
+        renderLaneVisual(pattern, state.handedness);
+      }
     }, 120);
   };
 
@@ -5189,7 +5196,7 @@ function renderLaneBreakdown(pattern) {
         <small>Open full lane anatomy</small>
       </summary>
       <div class="lane-breakdown-grid">
-        <div class="lane-anatomy" aria-label="Bowling lane anatomy diagram">
+        <div class="lane-anatomy" role="img" aria-label="Bowling lane anatomy diagram">
           <div class="anatomy-channel left">Channel</div>
           <div class="anatomy-lane">
             <div class="anatomy-zone pin-deck">
@@ -5452,11 +5459,14 @@ function renderLaneVisual(pattern, handedness = "right") {
   setLaneView("attack");
 
   const animate = () => {
+    visual.frame = requestAnimationFrame(animate);
+    if (container.closest(".is-hidden") || container.offsetParent === null) {
+      return;
+    }
     if (visual.autoRotate) {
       laneRoot.rotation.y += 0.006;
     }
     renderer.render(scene, camera);
-    visual.frame = requestAnimationFrame(animate);
   };
   animate();
 }
@@ -6760,6 +6770,15 @@ function bindEvents() {
     activeArsenalInput = arsenalInput;
     renderProfileArsenalSuggestions();
   });
+  document.addEventListener("error", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.matches("[data-ball-image]")) return;
+    const placeholder = document.createElement("div");
+    placeholder.className = "ball-thumb is-placeholder";
+    const swatches = image.closest(".ball-record")?.querySelector(".ball-swatches");
+    if (swatches) placeholder.append(swatches);
+    image.replaceWith(placeholder);
+  }, true);
   elements.authToggle.addEventListener("click", () => setAuthMode(authMode === "create" ? "login" : "create"));
   elements.logout.addEventListener("click", handleLogout);
   elements.upgradeButton.addEventListener("click", () => setProject("upgrade"));

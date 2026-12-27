@@ -141,6 +141,14 @@ iOS production builds require an Apple Developer Program account. Android store 
 
 This repository includes `.github/workflows/mobile.yml`, which runs `npm ci` and `npx tsc --noEmit` for the Expo app on pushes and pull requests.
 
+`.github/workflows/site-quality-gate.yml` runs the Playwright + axe-core quality gate for every web frontend view at desktop (`1440x900`) and mobile (`390x844`) sizes. Locally:
+
+```powershell
+npm ci
+npx playwright install chromium
+npm run test:quality
+```
+
 Do not commit large source archives such as `data/*.zip`; GitHub rejects normal Git files over 100 MB. The generated SQLite database is small enough to keep in this repo for now.
 
 ## Main Tables

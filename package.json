@@ -1,0 +1,15 @@
+{
+  "name": "strikeiq",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:quality",
+    "test:unit": "python3 -B tests/test_app_audit.py && python3 -B tests/test_spare_sessions.py && node --test tests/glory-bowls.test.mjs tests/spare-sessions.test.mjs",
+    "test:quality": "playwright test",
+    "test:quality:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.55.0"
+  }
+}

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/glory-bowls.css">
   </head>
   <body>
-    <section id="login-screen" class="login-screen" aria-label="StrikeIQ local profile">
+    <main id="login-screen" class="login-screen" aria-label="StrikeIQ local profile">
       <div class="login-panel">
         <img src="/brand/strikeiq-logo-lockup.png" alt="StrikeIQ">
         <p class="eyebrow">Bowl smarter. Strike more.</p>
@@ -29,14 +29,14 @@
           <button id="auth-toggle" class="auth-toggle" type="button">Use an existing profile</button>
         </form>
         <nav class="auth-publish-links" aria-label="StrikeIQ account links">
-          <a data-future-href="https://strikeiq.com/privacy" aria-disabled="true" tabindex="-1">Privacy</a>
-          <a data-future-href="https://strikeiq.com/terms" aria-disabled="true" tabindex="-1">Terms</a>
-          <a data-future-href="https://strikeiq.com/support" aria-disabled="true" tabindex="-1">Support</a>
+          <span data-future-href="https://strikeiq.com/privacy" aria-disabled="true">Privacy</span>
+          <span data-future-href="https://strikeiq.com/terms" aria-disabled="true">Terms</span>
+          <span data-future-href="https://strikeiq.com/support" aria-disabled="true">Support</span>
         </nav>
       </div>
-    </section>
+    </main>
 
-    <section id="profile-screen" class="profile-screen is-hidden" aria-label="StrikeIQ profile setup">
+    <main id="profile-screen" class="profile-screen is-hidden" aria-label="StrikeIQ profile setup">
       <div class="profile-panel">
         <img src="/brand/strikeiq-logo-lockup.png" alt="StrikeIQ">
         <p class="eyebrow">Profile Setup</p>
@@ -99,7 +99,7 @@
                   <option value="12">12 balls</option>
                 </select>
               </label>
-              <div id="profile-arsenal-fields" class="arsenal-fields" aria-label="Ball arsenal fields"></div>
+              <div id="profile-arsenal-fields" class="arsenal-fields" role="group" aria-label="Ball arsenal fields"></div>
               <div id="profile-arsenal-suggestions" class="arsenal-suggestions" aria-live="polite"></div>
             </div>
           </div>
@@ -149,11 +149,11 @@
           </div>
         </form>
       </div>
-    </section>
+    </main>
 
     <div id="app-shell" class="app-shell is-hidden">
     <header class="app-header">
-      <div class="brand-lockup" aria-label="StrikeIQ">
+      <div class="brand-lockup">
         <img src="/brand/strikeiq-logo-lockup.png" alt="StrikeIQ">
       </div>
       <div class="hero-copy">
@@ -195,7 +195,7 @@
             <button type="button" data-project="chat">Friends</button>
             <button type="button" data-project="spares">Scoring</button>
           </div>
-          <div id="home-priority-strip" class="home-priority-strip" aria-label="Home priorities"></div>
+          <div id="home-priority-strip" class="home-priority-strip" role="group" aria-label="Home priorities"></div>
         </div>
         <aside class="home-profile-panel" aria-label="Current profile">
           <span id="home-tier">Free</span>
@@ -272,38 +272,38 @@
           <strong>StrikeIQ goes live soon</strong>
         </div>
         <nav class="social-links" aria-label="StrikeIQ social media">
-          <a data-future-href="https://www.instagram.com/strikeiq" aria-disabled="true" tabindex="-1" aria-label="StrikeIQ on Instagram, disabled until launch">
+          <span data-future-href="https://www.instagram.com/strikeiq" aria-disabled="true" role="img" aria-label="StrikeIQ on Instagram, disabled until launch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="4" y="4" width="16" height="16" rx="5"></rect>
               <circle cx="12" cy="12" r="3.5"></circle>
               <circle cx="17" cy="7" r="1"></circle>
             </svg>
-          </a>
-          <a data-future-href="https://www.facebook.com/strikeiq" aria-disabled="true" tabindex="-1" aria-label="StrikeIQ on Facebook, disabled until launch">
+          </span>
+          <span data-future-href="https://www.facebook.com/strikeiq" aria-disabled="true" role="img" aria-label="StrikeIQ on Facebook, disabled until launch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v5h4v-5h3l1-4h-4V9c0-.6.4-1 1-1z"></path>
             </svg>
-          </a>
-          <a data-future-href="https://www.youtube.com/@strikeiq" aria-disabled="true" tabindex="-1" aria-label="StrikeIQ on YouTube, disabled until launch">
+          </span>
+          <span data-future-href="https://www.youtube.com/@strikeiq" aria-disabled="true" role="img" aria-label="StrikeIQ on YouTube, disabled until launch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 8.5c.2-1.5 1.1-2.3 2.5-2.5 3.7-.3 7.3-.3 11 0 1.4.2 2.3 1 2.5 2.5.3 2.3.3 4.7 0 7-.2 1.5-1.1 2.3-2.5 2.5-3.7.3-7.3.3-11 0-1.4-.2-2.3-1-2.5-2.5-.3-2.3-.3-4.7 0-7z"></path>
               <path d="M10 9l5 3-5 3z"></path>
             </svg>
-          </a>
-          <a data-future-href="https://www.tiktok.com/@strikeiq" aria-disabled="true" tabindex="-1" aria-label="StrikeIQ on TikTok, disabled until launch">
+          </span>
+          <span data-future-href="https://www.tiktok.com/@strikeiq" aria-disabled="true" role="img" aria-label="StrikeIQ on TikTok, disabled until launch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 4c.4 2.4 1.8 4 4 4.5V12c-1.5 0-2.8-.4-4-1.2v5.1c0 2.6-2 4.6-4.6 4.6A4.4 4.4 0 0 1 5 16.1c0-2.5 2-4.5 4.5-4.5.5 0 .9.1 1.3.2v3.6a1.8 1.8 0 0 0-1.1-.4c-.8 0-1.5.6-1.5 1.4s.7 1.4 1.5 1.4 1.6-.6 1.6-1.6V4z"></path>
             </svg>
-          </a>
-          <a data-future-href="https://x.com/strikeiq" aria-disabled="true" tabindex="-1" aria-label="StrikeIQ on X, disabled until launch">
+          </span>
+          <span data-future-href="https://x.com/strikeiq" aria-disabled="true" role="img" aria-label="StrikeIQ on X, disabled until launch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 4h4.2l3.1 4.4L16.1 4H20l-5.8 6.7L20.5 20h-4.2l-3.7-5.3L8 20H4l6.5-7.5z"></path>
             </svg>
-          </a>
+          </span>
         </nav>
         <p class="home-copyright">
           &copy; <span id="copyright-year">2026</span> StrikeIQ. All rights reserved.
-          <a data-future-href="https://strikeiq.com" aria-disabled="true" tabindex="-1">strikeiq.com</a>
+          <span data-future-href="https://strikeiq.com" aria-disabled="true">strikeiq.com</span>
         </p>
       </footer>
     </main>
