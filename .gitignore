@@ -13,3 +13,8 @@ mobile/node_modules/
 mobile/.expo/
 mobile/dist/
 mobile/web-build/
+node_modules/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/

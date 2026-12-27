@@ -361,7 +361,7 @@ h1 {
   padding-top: 12px;
 }
 
-.auth-publish-links a {
+.auth-publish-links span {
   color: var(--muted);
   cursor: not-allowed;
   font-size: 0.78rem;
@@ -371,7 +371,7 @@ h1 {
   text-decoration: none;
 }
 
-.auth-publish-links a::after {
+.auth-publish-links span::after {
   content: " pending";
   color: var(--muted-2);
   font-weight: 700;
@@ -1292,7 +1292,7 @@ h1 {
   gap: 8px;
 }
 
-.social-links a {
+.social-links span {
   width: 38px;
   height: 38px;
   display: grid;
@@ -1304,15 +1304,15 @@ h1 {
   transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
 }
 
-.social-links a[aria-disabled="true"],
-.home-copyright a[aria-disabled="true"] {
+.social-links span[aria-disabled="true"],
+.home-copyright span[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.58;
   pointer-events: none;
 }
 
-.social-links a:hover,
-.social-links a:focus-visible {
+.social-links span:hover,
+.social-links span:focus-visible {
   border-color: rgba(76, 201, 240, 0.72);
   background: rgba(10, 132, 255, 0.28);
   transform: translateY(-1px);
@@ -1328,9 +1328,9 @@ h1 {
   stroke-width: 1.8;
 }
 
-.social-links a:nth-child(2) svg,
-.social-links a:nth-child(4) svg,
-.social-links a:nth-child(5) svg {
+.social-links span:nth-child(2) svg,
+.social-links span:nth-child(4) svg,
+.social-links span:nth-child(5) svg {
   fill: currentColor;
   stroke: none;
 }
@@ -1344,19 +1344,14 @@ h1 {
   text-align: right;
 }
 
-.home-copyright a {
+.home-copyright span[data-future-href] {
   color: var(--accent-2);
   font-weight: 900;
   text-decoration: none;
 }
 
-.home-copyright a:hover,
-.home-copyright a:focus-visible {
-  text-decoration: underline;
-}
-
-.home-copyright a[aria-disabled="true"]:hover,
-.home-copyright a[aria-disabled="true"]:focus-visible {
+.home-copyright span[data-future-href]:hover,
+.home-copyright span[data-future-href]:focus-visible {
   text-decoration: none;
 }
 
